@@ -1,4 +1,5 @@
 const CACHE_TTL_MS = 5 * 60 * 1000;
+const REMOTE_PHOTOGRAPHY_API = 'https://photography-muthu.vercel.app/api/gallery-images';
 let galleryCache = null;
 
 function toTitle(publicId) {
@@ -39,7 +40,32 @@ function isLikelyPersonalUpload(publicId) {
   );
 }
 
+async function fetchFromRemoteFallback() {
+  const response = await fetch(REMOTE_PHOTOGRAPHY_API, {
+    headers: { Accept: 'application/json' },
+  });
+
+  if (!response.ok) {
+    throw new Error(`Remote photography API responded with status ${response.status}`);
+  }
+
+  const data = await response.json();
+  if (!Array.isArray(data?.images)) {
+    throw new Error(data?.error || 'Remote photography API returned invalid payload');
+  }
+
+  return data.images;
+}
+
 export default async function handler(req, res) {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
+
+  if (req.method === 'OPTIONS') {
+    res.status(204).end();
+    return;
+  }
+
   if (req.method !== 'GET') {
     res.status(405).json({ error: 'Method not allowed' });
     return;
@@ -55,11 +81,23 @@ export default async function handler(req, res) {
   const apiKey = process.env.CLOUDINARY_API_KEY;
   const apiSecret = process.env.CLOUDINARY_API_SECRET;
 
+  // If Cloudinary credentials are not configured on this Vercel project,
+  // proxy server-side from the existing photography deployment (avoids browser CORS).
   if (!cloudName || !apiKey || !apiSecret) {
-    res.status(500).json({
-      error:
-        'Missing Cloudinary credentials. Set CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, and CLOUDINARY_API_SECRET.',
-    });
+    try {
+      const images = await fetchFromRemoteFallback();
+      galleryCache = {
+        images,
+        expiresAt: Date.now() + CACHE_TTL_MS,
+      };
+      res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
+      res.status(200).json({ images, source: 'proxy' });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Unknown error';
+      res.status(502).json({
+        error: `Missing Cloudinary credentials and fallback proxy failed: ${message}`,
+      });
+    }
     return;
   }
 
