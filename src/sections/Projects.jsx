@@ -131,7 +131,7 @@ function ProjectBlueprintArt({ projectId }) {
   }
 }
 
-export default function Projects() {
+export default function Projects({ onNavigate }) {
   const [filter, setFilter] = useState('all');
   const [selectedId, setSelectedId] = useState(projects[4]?.id ?? projects[0].id);
 
@@ -275,11 +275,19 @@ export default function Projects() {
                     {activeProject.live && (
                       <a
                         href={activeProject.live}
-                        target="_blank"
-                        rel="noopener noreferrer"
+                        target={activeProject.live.startsWith('/') ? undefined : '_blank'}
+                        rel={activeProject.live.startsWith('/') ? undefined : 'noopener noreferrer'}
+                        onClick={
+                          activeProject.live.startsWith('/') && onNavigate
+                            ? (e) => {
+                                e.preventDefault();
+                                onNavigate(activeProject.live);
+                              }
+                            : undefined
+                        }
                         className={styles.primaryAction}
                       >
-                        <span>Launch Live</span>
+                        <span>{activeProject.live.startsWith('/') ? 'Open Exhibition' : 'Launch Live'}</span>
                         <ExternalLink size={16} />
                       </a>
                     )}
@@ -357,12 +365,18 @@ export default function Projects() {
                     {project.live && (
                       <a
                         href={project.live}
-                        target="_blank"
-                        rel="noopener noreferrer"
+                        target={project.live.startsWith('/') ? undefined : '_blank'}
+                        rel={project.live.startsWith('/') ? undefined : 'noopener noreferrer'}
                         className={styles.cardLiveLink}
-                        onClick={(e) => e.stopPropagation()}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (project.live.startsWith('/') && onNavigate) {
+                            e.preventDefault();
+                            onNavigate(project.live);
+                          }
+                        }}
                       >
-                        <span>Live</span>
+                        <span>{project.live.startsWith('/') ? 'Open' : 'Live'}</span>
                         <ExternalLink size={13} />
                       </a>
                     )}

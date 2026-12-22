@@ -9,6 +9,7 @@ const NAV_LINKS = [
   { id: 'certifications', label: 'Certifications' },
   { id: 'about', label: 'About' },
   { id: 'contact', label: 'Contact' },
+  { path: '/photography', label: 'Photography' },
 ];
 
 const SOCIAL_LINKS = [
@@ -18,7 +19,7 @@ const SOCIAL_LINKS = [
   { label: 'Email', href: contact.email },
 ];
 
-export default function Footer() {
+export default function Footer({ onNavigate }) {
   const scrollToSection = (id) => {
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
@@ -70,12 +71,16 @@ export default function Footer() {
             <div className={styles.navGrid}>
               {NAV_LINKS.map((item) => (
                 <a
-                  key={item.id}
-                  href={`#${item.id}`}
+                  key={item.id || item.path}
+                  href={item.path || `#${item.id}`}
                   className={styles.footerLink}
                   onClick={(e) => {
                     e.preventDefault();
-                    scrollToSection(item.id);
+                    if (item.path && onNavigate) {
+                      onNavigate(item.path);
+                    } else if (item.id) {
+                      scrollToSection(item.id);
+                    }
                   }}
                 >
                   <span>{item.label}</span>

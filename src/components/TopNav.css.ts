@@ -153,6 +153,14 @@ export const navLinkActive = style({
   color: vars.colors.pureWhite,
 });
 
+export const photoNavLink = style([
+  navLink,
+  {
+    gap: '0.38rem',
+    color: '#e2e8f0',
+  },
+]);
+
 export const navActivePill = style({
   position: 'absolute',
   inset: 0,

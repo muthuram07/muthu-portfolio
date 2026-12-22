@@ -35,9 +35,9 @@ export const projects = [
   {
     id: 6,
     name: "Photography-Portfolio",
-    description: "A curated digital exhibition designed to showcase professional photography through a minimalist interface and immersive full-screen layouts.",
+    description: "A curated digital exhibition designed to showcase professional photography through a minimalist interface and immersive 3D depth gallery.",
     link: "https://github.com/muthuram07/photography",
-    live: "https://photography-muthu.vercel.app/"
+    live: "/photography"
   },
   {
     id: 7,

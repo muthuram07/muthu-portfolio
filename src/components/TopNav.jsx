@@ -5,7 +5,7 @@ import {
   useScroll,
   useSpring,
 } from 'framer-motion';
-import { ArrowUpRight, Menu, X } from 'lucide-react';
+import { Aperture, ArrowUpRight, Menu, X } from 'lucide-react';
 import * as styles from './TopNav.css.ts';
 
 const SECTION_LINKS = [
@@ -21,13 +21,10 @@ const EXTERNAL_LINKS = [
     label: 'Resume',
     href: 'https://drive.google.com/file/d/10o0OAMmTLDV5Nuj27DjlviyJvRFMJeue/view?usp=sharing',
   },
-  {
-    label: 'Photography',
-    href: 'https://photography-muthu.vercel.app/',
-  },
 ];
 
-export default function TopNav() {
+export default function TopNav({ currentRoute = '/', onNavigate }) {
+  const isPhotography = currentRoute === '/photography';
   const [isScrolled, setIsScrolled] = useState(false);
   const [activeSection, setActiveSection] = useState('hero');
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -46,6 +43,8 @@ export default function TopNav() {
   }, [scrollY]);
 
   useEffect(() => {
+    if (isPhotography) return undefined;
+
     const sectionIds = ['hero', ...SECTION_LINKS.map((item) => item.id)];
     const observer = new IntersectionObserver(
       (entries) => {
@@ -64,7 +63,7 @@ export default function TopNav() {
     });
 
     return () => observer.disconnect();
-  }, []);
+  }, [isPhotography]);
 
   useEffect(() => {
     if (!isMobileMenuOpen) return undefined;
@@ -75,30 +74,43 @@ export default function TopNav() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isMobileMenuOpen]);
 
-  const handleScrollTo = (id) => {
+  const handleSectionNav = (id) => {
+    setIsMobileMenuOpen(false);
+    if (isPhotography && onNavigate) {
+      onNavigate('/', id);
+      return;
+    }
     const el = document.getElementById(id);
     if (el) {
       el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
+  };
+
+  const handlePhotographyNav = () => {
     setIsMobileMenuOpen(false);
+    if (onNavigate) {
+      onNavigate('/photography');
+    }
   };
 
   return (
     <>
-      <header className={`${styles.navWrapper} ${isScrolled ? styles.navWrapperScrolled : ''}`}>
+      <header
+        className={`${styles.navWrapper} ${isScrolled || isPhotography ? styles.navWrapperScrolled : ''}`}
+      >
         <nav
           aria-label="Primary navigation"
-          className={`${styles.navShell} ${isScrolled ? styles.navShellScrolled : ''}`}
+          className={`${styles.navShell} ${isScrolled || isPhotography ? styles.navShellScrolled : ''}`}
         >
           {/* Geometric MS Emblem + Monogram */}
           <a
-            href="#hero"
+            href="/"
             className={styles.brandLink}
             onClick={(e) => {
               e.preventDefault();
-              handleScrollTo('hero');
+              handleSectionNav('hero');
             }}
-            aria-label="Muthuraman Saravanan — Back to top"
+            aria-label="Muthuraman Saravanan — Portfolio home"
           >
             <span className={styles.brandMark} aria-hidden="true">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
@@ -117,21 +129,23 @@ export default function TopNav() {
               </svg>
             </span>
             <span>MS</span>
-            <span className={styles.brandCode}>// PORTFOLIO</span>
+            <span className={styles.brandCode}>
+              {isPhotography ? '// PHOTOGRAPHY' : '// PORTFOLIO'}
+            </span>
           </a>
 
           {/* Desktop Navigation */}
           <div className={styles.desktopNavGroup}>
             <ul className={styles.navList}>
               {SECTION_LINKS.map((item) => {
-                const isActive = activeSection === item.id;
+                const isActive = !isPhotography && activeSection === item.id;
                 return (
                   <li key={item.id}>
                     <a
-                      href={`#${item.id}`}
+                      href={`/#${item.id}`}
                       onClick={(e) => {
                         e.preventDefault();
-                        handleScrollTo(item.id);
+                        handleSectionNav(item.id);
                       }}
                       className={`${styles.navLink} ${isActive ? styles.navLinkActive : ''}`}
                     >
@@ -147,6 +161,28 @@ export default function TopNav() {
                   </li>
                 );
               })}
+
+              <li>
+                <a
+                  href="/photography"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    handlePhotographyNav();
+                  }}
+                  aria-current={isPhotography ? 'page' : undefined}
+                  className={`${styles.photoNavLink} ${isPhotography ? styles.navLinkActive : ''}`}
+                >
+                  <Aperture size={14} style={{ color: isPhotography ? '#22d3ee' : '#94a3b8' }} />
+                  <span>Photography</span>
+                  {isPhotography && (
+                    <Motion.span
+                      layoutId="nav-active-pill"
+                      className={styles.navActivePill}
+                      transition={{ type: 'spring', stiffness: 380, damping: 32 }}
+                    />
+                  )}
+                </a>
+              </li>
             </ul>
 
             <div className={styles.externalGroup}>
@@ -176,13 +212,15 @@ export default function TopNav() {
             <Menu size={20} />
           </button>
 
-          {/* Scroll Progress Hairline */}
-          <div className={styles.scrollProgressTrack} aria-hidden="true">
-            <Motion.div
-              className={styles.scrollProgressBar}
-              style={{ scaleX: smoothProgress }}
-            />
-          </div>
+          {/* Scroll Progress Hairline (shown on scrollable portfolio page) */}
+          {!isPhotography && (
+            <div className={styles.scrollProgressTrack} aria-hidden="true">
+              <Motion.div
+                className={styles.scrollProgressBar}
+                style={{ scaleX: smoothProgress }}
+              />
+            </div>
+          )}
         </nav>
       </header>
 
@@ -201,11 +239,11 @@ export default function TopNav() {
           >
             <div className={styles.mobileHeader}>
               <a
-                href="#hero"
+                href="/"
                 className={styles.brandLink}
                 onClick={(e) => {
                   e.preventDefault();
-                  handleScrollTo('hero');
+                  handleSectionNav('hero');
                 }}
               >
                 <span className={styles.brandMark} aria-hidden="true">
@@ -234,11 +272,11 @@ export default function TopNav() {
                   transition={{ delay: 0.05 + idx * 0.05, duration: 0.25 }}
                 >
                   <a
-                    href={`#${item.id}`}
+                    href={`/#${item.id}`}
                     className={styles.mobileItemLink}
                     onClick={(e) => {
                       e.preventDefault();
-                      handleScrollTo(item.id);
+                      handleSectionNav(item.id);
                     }}
                   >
                     <span>
@@ -249,6 +287,28 @@ export default function TopNav() {
                   </a>
                 </Motion.li>
               ))}
+
+              <Motion.li
+                initial={{ opacity: 0, x: -16 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: 0.05 + SECTION_LINKS.length * 0.05, duration: 0.25 }}
+              >
+                <a
+                  href="/photography"
+                  className={styles.mobileItemLink}
+                  style={isPhotography ? { color: '#22d3ee' } : undefined}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    handlePhotographyNav();
+                  }}
+                >
+                  <span>
+                    <span className={styles.mobileItemIndex}>06</span>
+                    Photography
+                  </span>
+                  <Aperture size={18} style={{ color: '#22d3ee' }} />
+                </a>
+              </Motion.li>
             </ul>
 
             <div className={styles.mobileExternalRow}>
@@ -259,7 +319,7 @@ export default function TopNav() {
                   target="_blank"
                   rel="noopener noreferrer"
                   className={styles.externalLink}
-                  style={{ justifyContent: 'center', padding: '0.85rem' }}
+                  style={{ justifyContent: 'center', padding: '0.85rem', gridColumn: '1 / -1' }}
                   onClick={() => setIsMobileMenuOpen(false)}
                 >
                   <span>{ext.label}</span>
