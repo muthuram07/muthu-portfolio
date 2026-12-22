@@ -1,111 +1,275 @@
-import { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { useScroll } from 'framer-motion';
-import { useMediaQuery } from 'react-responsive';
-import { 
-    navbar, 
-    scrolledNavbar, 
-    logo, 
-    navLinks, 
-    navLinkItem, 
-    underline, 
-    hamburger, 
-    mobileMenuOverlay,
-    mobileNavLinks,
-    mobileNavLinkItem
-} from './TopNav.css.ts';
+import { useEffect, useState } from 'react';
+import {
+  AnimatePresence,
+  motion as Motion,
+  useScroll,
+  useSpring,
+} from 'framer-motion';
+import { ArrowUpRight, Menu, X } from 'lucide-react';
+import * as styles from './TopNav.css.ts';
 
-const navItems = ["About", "Projects", "Skills", "Certifications", "Resume", "Photography"];
+const SECTION_LINKS = [
+  { id: 'projects', label: 'Projects', index: '01' },
+  { id: 'skills', label: 'Skills', index: '02' },
+  { id: 'certifications', label: 'Certifications', index: '03' },
+  { id: 'about', label: 'About', index: '04' },
+  { id: 'contact', label: 'Contact', index: '05' },
+];
 
-const TopNav = () => {
-    const [isScrolled, setIsScrolled] = useState(false);
-    const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-    const isMobile = useMediaQuery({ query: '(max-width: 768px)' });
-    const { scrollY } = useScroll();
+const EXTERNAL_LINKS = [
+  {
+    label: 'Resume',
+    href: 'https://drive.google.com/file/d/10o0OAMmTLDV5Nuj27DjlviyJvRFMJeue/view?usp=sharing',
+  },
+  {
+    label: 'Photography',
+    href: 'https://photography-muthu.vercel.app/',
+  },
+];
 
-    useEffect(() => {
-        return scrollY.onChange((latest) => {
-            setIsScrolled(latest > 50);
+export default function TopNav() {
+  const [isScrolled, setIsScrolled] = useState(false);
+  const [activeSection, setActiveSection] = useState('hero');
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
+  const { scrollY, scrollYProgress } = useScroll();
+  const smoothProgress = useSpring(scrollYProgress, {
+    stiffness: 220,
+    damping: 30,
+    restDelta: 0.001,
+  });
+
+  useEffect(() => {
+    return scrollY.on('change', (latest) => {
+      setIsScrolled(latest > 40);
+    });
+  }, [scrollY]);
+
+  useEffect(() => {
+    const sectionIds = ['hero', ...SECTION_LINKS.map((item) => item.id)];
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            setActiveSection(entry.target.id);
+          }
         });
-    }, [scrollY]);
-
-    const handleScroll = (id) => {
-        document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        if (isMobile) setIsMobileMenuOpen(false);
-    };
-
-    return (
-        <>
-            <motion.nav className={`${navbar} ${isScrolled ? scrolledNavbar : ''}`}>
-                <a href="#" className={logo} onClick={() => handleScroll('hero')}>MS</a>
-                
-                <ul className={navLinks}>
-                    {navItems.map(item => (
-                        <li key={item}>
-                            <a href={`#${item.toLowerCase()}`} className={navLinkItem} onClick={(e) => {
-                                e.preventDefault();
-                                if (item === 'Resume') {
-                                    window.open('https://drive.google.com/file/d/10o0OAMmTLDV5Nuj27DjlviyJvRFMJeue/view?usp=sharing', '_blank');
-                                } else if (item === 'Photography') {
-                                    window.open('https://photography-muthu.vercel.app/', '_blank');
-                                }
-                                else {
-                                    handleScroll(item.toLowerCase());
-                                }
-                            }}>
-                                {item}
-                                <motion.div className={underline} />
-                            </a>
-                        </li>
-                    ))}
-                </ul>
-
-                <button className={hamburger} onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}>
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <motion.path d="M3 12H21" stroke="white" strokeWidth="2" strokeLinecap="round"/>
-                        <motion.path d="M3 6H21" stroke="white" strokeWidth="2" strokeLinecap="round"/>
-                        <motion.path d="M3 18H21" stroke="white" strokeWidth="2" strokeLinecap="round"/>
-                    </svg>
-                </button>
-            </motion.nav>
-
-            <AnimatePresence>
-                {isMobileMenuOpen && (
-                    <motion.div 
-                        className={mobileMenuOverlay}
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                    >
-                        <button className={hamburger} style={{ position: 'absolute', top: '28px', right: '1.5rem' }} onClick={() => setIsMobileMenuOpen(false)}>
-                             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                <motion.path d="M18 6L6 18" stroke="white" strokeWidth="2" strokeLinecap="round"/>
-                                <motion.path d="M6 6L18 18" stroke="white" strokeWidth="2" strokeLinecap="round"/>
-                            </svg>
-                        </button>
-                        <ul className={mobileNavLinks}>
-                            {navItems.map(item => (
-                                <li key={`mobile-${item}`}>
-                                    <a href={`#${item.toLowerCase()}`} className={mobileNavLinkItem} onClick={(e) => {
-                                        e.preventDefault();
-                                        if (item === 'Resume') {
-                                            window.open('https://drive.google.com/file/d/10o0OAMmTLDV5Nuj27DjlviyJvRFMJeue/view?usp=sharing', '_blank');
-                                        } else if (item === 'Photography') {
-                                            window.open('https://photography-muthu.vercel.app/', '_blank');
-                                        } else {
-                                            handleScroll(item.toLowerCase());
-                                        }
-                                    }}>
-                                        {item}
-                                    </a>
-                                </li>
-                            ))}
-                        </ul>
-                    </motion.div>
-                )}
-            </AnimatePresence>
-        </>
+      },
+      { rootMargin: '-38% 0px -48% 0px', threshold: 0.01 }
     );
-}
 
-export default TopNav;
+    sectionIds.forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) observer.observe(el);
+    });
+
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!isMobileMenuOpen) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setIsMobileMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isMobileMenuOpen]);
+
+  const handleScrollTo = (id) => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    setIsMobileMenuOpen(false);
+  };
+
+  return (
+    <>
+      <header className={`${styles.navWrapper} ${isScrolled ? styles.navWrapperScrolled : ''}`}>
+        <nav
+          aria-label="Primary navigation"
+          className={`${styles.navShell} ${isScrolled ? styles.navShellScrolled : ''}`}
+        >
+          {/* Geometric MS Emblem + Monogram */}
+          <a
+            href="#hero"
+            className={styles.brandLink}
+            onClick={(e) => {
+              e.preventDefault();
+              handleScrollTo('hero');
+            }}
+            aria-label="Muthuraman Saravanan — Back to top"
+          >
+            <span className={styles.brandMark} aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                <polygon
+                  points="12,2 21,7 21,17 12,22 3,17 3,7"
+                  stroke="#22d3ee"
+                  strokeWidth="1.6"
+                />
+                <polyline
+                  points="7,15 7,9 12,13 17,9 17,15"
+                  stroke="#ffffff"
+                  strokeWidth="1.9"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </span>
+            <span>MS</span>
+            <span className={styles.brandCode}>// PORTFOLIO</span>
+          </a>
+
+          {/* Desktop Navigation */}
+          <div className={styles.desktopNavGroup}>
+            <ul className={styles.navList}>
+              {SECTION_LINKS.map((item) => {
+                const isActive = activeSection === item.id;
+                return (
+                  <li key={item.id}>
+                    <a
+                      href={`#${item.id}`}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        handleScrollTo(item.id);
+                      }}
+                      className={`${styles.navLink} ${isActive ? styles.navLinkActive : ''}`}
+                    >
+                      {item.label}
+                      {isActive && (
+                        <Motion.span
+                          layoutId="nav-active-pill"
+                          className={styles.navActivePill}
+                          transition={{ type: 'spring', stiffness: 380, damping: 32 }}
+                        />
+                      )}
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+
+            <div className={styles.externalGroup}>
+              {EXTERNAL_LINKS.map((ext) => (
+                <a
+                  key={ext.label}
+                  href={ext.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={styles.externalLink}
+                >
+                  <span>{ext.label}</span>
+                  <ArrowUpRight size={13} />
+                </a>
+              ))}
+            </div>
+          </div>
+
+          {/* Mobile Menu Toggle */}
+          <button
+            type="button"
+            className={styles.hamburgerButton}
+            onClick={() => setIsMobileMenuOpen(true)}
+            aria-label="Open navigation menu"
+            aria-expanded={isMobileMenuOpen}
+          >
+            <Menu size={20} />
+          </button>
+
+          {/* Scroll Progress Hairline */}
+          <div className={styles.scrollProgressTrack} aria-hidden="true">
+            <Motion.div
+              className={styles.scrollProgressBar}
+              style={{ scaleX: smoothProgress }}
+            />
+          </div>
+        </nav>
+      </header>
+
+      {/* Mobile Fullscreen Architectural Drawer */}
+      <AnimatePresence>
+        {isMobileMenuOpen && (
+          <Motion.div
+            className={styles.mobileOverlay}
+            initial={{ opacity: 0, y: -12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -12 }}
+            transition={{ duration: 0.25, ease: 'easeOut' }}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Mobile navigation menu"
+          >
+            <div className={styles.mobileHeader}>
+              <a
+                href="#hero"
+                className={styles.brandLink}
+                onClick={(e) => {
+                  e.preventDefault();
+                  handleScrollTo('hero');
+                }}
+              >
+                <span className={styles.brandMark} aria-hidden="true">
+                  MS
+                </span>
+                <span>Muthuraman S</span>
+              </a>
+
+              <button
+                type="button"
+                className={styles.hamburgerButton}
+                style={{ display: 'inline-flex' }}
+                onClick={() => setIsMobileMenuOpen(false)}
+                aria-label="Close navigation menu"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <ul className={styles.mobileList}>
+              {SECTION_LINKS.map((item, idx) => (
+                <Motion.li
+                  key={item.id}
+                  initial={{ opacity: 0, x: -16 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: 0.05 + idx * 0.05, duration: 0.25 }}
+                >
+                  <a
+                    href={`#${item.id}`}
+                    className={styles.mobileItemLink}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      handleScrollTo(item.id);
+                    }}
+                  >
+                    <span>
+                      <span className={styles.mobileItemIndex}>{item.index}</span>
+                      {item.label}
+                    </span>
+                    <ArrowUpRight size={18} style={{ color: '#94a3b8' }} />
+                  </a>
+                </Motion.li>
+              ))}
+            </ul>
+
+            <div className={styles.mobileExternalRow}>
+              {EXTERNAL_LINKS.map((ext) => (
+                <a
+                  key={ext.label}
+                  href={ext.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={styles.externalLink}
+                  style={{ justifyContent: 'center', padding: '0.85rem' }}
+                  onClick={() => setIsMobileMenuOpen(false)}
+                >
+                  <span>{ext.label}</span>
+                  <ArrowUpRight size={15} />
+                </a>
+              ))}
+            </div>
+          </Motion.div>
+        )}
+      </AnimatePresence>
+    </>
+  );
+}
